@@ -1,6 +1,5 @@
 import './style.css';
-import { CAR_CATALOG, CAR_COLORS } from './game/constants.js';
-import { GameEngine } from './game/engine.js';
+import { GameEngine, CAR_CATALOG, CAR_COLORS } from './game.js';
 
 const canvas = document.getElementById('game-canvas');
 const minimapCanvas = document.getElementById('minimap-canvas');

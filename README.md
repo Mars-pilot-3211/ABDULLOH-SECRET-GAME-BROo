@@ -44,22 +44,37 @@ npm run preview
 ## Project Structure
 
 ```
+CITY-LIFE/
 ├── index.html            # UI screens, HUD, garage, settings, about
 ├── package.json          # Dependencies & scripts
-├── vite.config.js        # Vite configuration
-└── src/
-    ├── main.js           # UI event wiring & app bootstrap
-    ├── style.css         # Modern glassmorphic GTA-style UI styling
-    └── game/
-        ├── constants.js  # Grid layout, car catalog, palettes
-        ├── textures.js   # Procedural canvas textures (roads, facades, grass)
-        ├── audio.js      # Web Audio API SFX & music synthesizer
-        ├── sky.js        # Day/night cycle & dynamic lighting
-        ├── city.js       # 3D city, parks, garage, traffic lights, collisions
-        ├── character.js  # Articulated third-person character
-        ├── vehicle.js    # Procedural 3D cars & driving physics
-        ├── traffic.js    # AI traffic & police chase system
-        ├── missions.js   # City missions & 3D beacons
-        ├── minimap.js    # 2D canvas radar minimap
-        └── engine.js     # Core game loop, camera, input & state manager
+├── vite.config.js        # Vite configuration (relative base './')
+├── netlify.toml          # Netlify build & redirect config
+├── .gitignore            # Ignores node_modules/ and dist/
+├── README.md             # Project documentation
+├── public/
+│   ├── _redirects        # Netlify SPA routing fallback
+│   └── assets/
+│       └── favicon.svg   # App icon copied into dist/assets/
+├── src/
+│   ├── main.js           # UI event wiring & app bootstrap
+│   ├── game.js           # Game engine entry module & exports
+│   ├── style.css         # Modern glassmorphic GTA-style UI styling
+│   └── game/
+│       ├── constants.js  # Grid layout, car catalog, palettes
+│       ├── textures.js   # Procedural canvas textures (roads, facades, grass)
+│       ├── audio.js      # Web Audio API SFX & music synthesizer
+│       ├── sky.js        # Day/night cycle & dynamic lighting
+│       ├── city.js       # 3D city, parks, garage, traffic lights, collisions
+│       ├── character.js  # Articulated third-person character
+│       ├── vehicle.js    # Procedural 3D cars & driving physics
+│       ├── traffic.js    # AI traffic & police chase system
+│       ├── missions.js   # City missions & 3D beacons
+│       ├── minimap.js    # 2D canvas radar minimap
+│       └── engine.js     # Core game loop, camera, input & state manager
+└── dist/                 # Production build output (ready for Netlify)
 ```
+
+## Deploy to Netlify
+
+1. Run `npm run build` to generate the `dist/` folder.
+2. Drag and drop `dist/` onto [app.netlify.com/drop](https://app.netlify.com/drop), **or** connect your GitHub repository in Netlify (settings are auto-detected from `netlify.toml`: build command `npm run build`, publish directory `dist`).
