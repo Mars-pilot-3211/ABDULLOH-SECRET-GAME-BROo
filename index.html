@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -277,3 +278,176 @@
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CITY LIFE — 3D Open-World Game</title>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <!-- MAIN MENU -->
+  <div id="screen-menu" class="screen center-screen">
+    <div class="menu-card">
+      <div class="logo-badge">3D OPEN WORLD</div>
+      <h1 class="game-title">CITY LIFE</h1>
+      <p class="game-subtitle">Drive, explore, complete missions, and rule the streets.</p>
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn btn-primary">PLAY</button>
+        <button id="btn-settings" class="btn btn-secondary">SETTINGS</button>
+        <button id="btn-about" class="btn btn-secondary">ABOUT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="screen-hud" class="screen hidden">
+    <div class="hud-top-left">
+      <div id="hud-wanted" class="wanted-bar" aria-label="Wanted Level"></div>
+      <div class="hud-panel mission-card">
+        <div class="mission-label">ACTIVE MISSION</div>
+        <div id="mission-title" class="mission-title">Express Courier</div>
+        <div id="mission-desc" class="mission-desc">Reach the golden beacon.</div>
+        <div id="mission-meta" class="mission-meta">--</div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="hud-money" class="hud-panel wallet-pill">$1,200</div>
+      <div id="hud-clock" class="hud-panel clock-pill">10:00</div>
+      <button id="btn-hud-garage" class="icon-btn" title="Garage (G)">🚗</button>
+      <button id="btn-hud-music" class="icon-btn" title="Toggle Music (M)">🎵</button>
+      <button id="btn-hud-pause" class="icon-btn" title="Pause (ESC)">⏸</button>
+    </div>
+
+    <div class="minimap-wrap">
+      <canvas id="minimap-canvas" width="164" height="164"></canvas>
+    </div>
+
+    <div id="hud-prompt" class="hud-prompt hidden"></div>
+
+    <div class="hud-bottom-right">
+      <div id="speed-card" class="hud-panel speed-card hidden">
+        <div id="hud-speed" class="speed-val">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div id="hud-car-name" class="speed-car">Civic Pulse</div>
+      </div>
+      <div class="hud-panel controls-mini">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>SHIFT</kbd> Run</span>
+        <span><kbd>SPACE</kbd> Jump/Drift</span>
+        <span><kbd>E</kbd> Car</span>
+        <span><kbd>G</kbd> Garage</span>
+        <span><kbd>H</kbd> Horn</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div id="screen-pause" class="screen center-screen hidden">
+    <div class="menu-card">
+      <h2 class="modal-title" style="margin-bottom:20px;">PAUSED</h2>
+      <div class="menu-buttons">
+        <button id="btn-resume" class="btn btn-primary">RESUME</button>
+        <button id="btn-pause-garage" class="btn btn-secondary">GARAGE</button>
+        <button id="btn-pause-settings" class="btn btn-secondary">SETTINGS</button>
+        <button id="btn-pause-reset" class="btn btn-secondary">RESPAWN AT GARAGE</button>
+        <button id="btn-pause-menu" class="btn btn-danger">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GARAGE MODAL -->
+  <div id="screen-garage" class="screen center-screen hidden">
+    <div class="modal-card garage-modal">
+      <div class="modal-header">
+        <div>
+          <div class="logo-badge" style="margin-bottom:6px;">SHOWROOM &amp; PAINT</div>
+          <h2 class="modal-title">CITY GARAGE</h2>
+        </div>
+        <div id="garage-wallet" class="hud-panel wallet-pill">$1,200</div>
+      </div>
+      <div id="garage-list" class="garage-grid"></div>
+      <div class="color-section">
+        <div class="color-label">Paint Color</div>
+        <div id="garage-colors" class="color-swatches"></div>
+      </div>
+      <button id="btn-garage-close" class="btn btn-secondary" style="width:100%;">BACK TO CITY</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="screen-settings" class="screen center-screen hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">SETTINGS</h2>
+      </div>
+      <div class="setting-row">
+        <span>Background Music</span>
+        <input id="set-music" type="checkbox" checked />
+      </div>
+      <div class="setting-row">
+        <span>SFX Volume</span>
+        <input id="set-sfx-vol" type="range" min="0" max="1" step="0.05" value="0.65" />
+      </div>
+      <div class="setting-row">
+        <span>Music Volume</span>
+        <input id="set-music-vol" type="range" min="0" max="0.6" step="0.02" value="0.28" />
+      </div>
+      <div class="setting-row">
+        <span>Mouse Sensitivity</span>
+        <input id="set-sens" type="range" min="1" max="6" step="0.5" value="2.8" />
+      </div>
+      <div class="setting-row">
+        <span>Graphics Quality</span>
+        <select id="set-quality">
+          <option value="high" selected>High (Soft Shadows)</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low (Fastest)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Time of Day</span>
+        <div class="time-presets">
+          <button class="btn btn-secondary btn-sm" data-time="morning">Morning</button>
+          <button class="btn btn-secondary btn-sm" data-time="day">Day</button>
+          <button class="btn btn-secondary btn-sm" data-time="sunset">Sunset</button>
+          <button class="btn btn-secondary btn-sm" data-time="night">Night</button>
+        </div>
+      </div>
+      <button id="btn-settings-back" class="btn btn-primary" style="width:100%; margin-top:20px;">DONE</button>
+    </div>
+  </div>
+
+  <!-- ABOUT MODAL -->
+  <div id="screen-about" class="screen center-screen hidden">
+    <div class="modal-card">
+      <h2 class="modal-title" style="margin-bottom:8px;">ABOUT CITY LIFE</h2>
+      <p style="color:#94a3b8; font-size:14px;">
+        A 3D open-world city game built with Three.js, Vite, HTML, CSS, and JavaScript.
+      </p>
+      <ul class="about-list">
+        <li><strong>W, A, S, D</strong> — Move character or drive vehicle</li>
+        <li><strong>SHIFT</strong> — Run on foot</li>
+        <li><strong>SPACE</strong> — Jump on foot / Handbrake drift in car</li>
+        <li><strong>E</strong> — Enter or exit your vehicle</li>
+        <li><strong>G</strong> — Open City Garage (buy &amp; paint cars)</li>
+        <li><strong>H</strong> — Honk car horn</li>
+        <li><strong>M</strong> — Toggle background music</li>
+        <li><strong>Mouse</strong> — Camera look (click canvas or drag)</li>
+        <li><strong>ESC</strong> — Pause menu</li>
+      </ul>
+      <button id="btn-about-back" class="btn btn-primary" style="width:100%;">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
+>>>>>>> 3281723951369ba19785139f04a768ea372d34db
