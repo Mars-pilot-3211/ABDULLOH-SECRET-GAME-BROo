@@ -14,6 +14,7 @@ export class PlayerCharacter {
     this.stepTimer = 0;
     this.visible = true;
 
+    this.materials = {};
     this.buildMesh();
     this.group.position.copy(this.position);
     scene.add(this.group);
@@ -27,30 +28,27 @@ export class PlayerCharacter {
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
     const hairMat = new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.85 });
 
-    // Torso
+    this.materials = { skinMat, jacketMat, shirtMat, pantsMat, shoeMat, hairMat };
+
     this.torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.74, 0.34), jacketMat);
     this.torso.position.y = 1.24;
     this.torso.castShadow = true;
     this.group.add(this.torso);
 
-    // Front inner shirt stripe
     const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.36), shirtMat);
     shirt.position.y = 1.24;
     this.group.add(shirt);
 
-    // Head
     this.head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), skinMat);
     this.head.position.y = 1.84;
     this.head.castShadow = true;
     this.group.add(this.head);
 
-    // Hair
     const hair = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.18, 0.43), hairMat);
     hair.position.set(0, 2.02, -0.02);
     hair.castShadow = true;
     this.group.add(hair);
 
-    // Sunglasses
     const shades = new THREE.Mesh(
       new THREE.BoxGeometry(0.36, 0.09, 0.06),
       new THREE.MeshStandardMaterial({ color: 0x09090b, metalness: 0.8, roughness: 0.15 })
@@ -58,7 +56,6 @@ export class PlayerCharacter {
     shades.position.set(0, 1.87, 0.2);
     this.group.add(shades);
 
-    // Arms (pivoted at shoulder)
     this.leftArmPivot = new THREE.Group();
     this.leftArmPivot.position.set(-0.42, 1.54, 0);
     const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.22), jacketMat);
@@ -79,7 +76,6 @@ export class PlayerCharacter {
     this.rightArmPivot.add(rArm, rHand);
     this.group.add(this.rightArmPivot);
 
-    // Legs (pivoted at hip)
     this.leftLegPivot = new THREE.Group();
     this.leftLegPivot.position.set(-0.17, 0.88, 0);
     const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), pantsMat);
@@ -103,6 +99,16 @@ export class PlayerCharacter {
     this.group.add(this.rightLegPivot);
   }
 
+  applyOutfit(outfit) {
+    if (!outfit) return;
+    this.materials.jacketMat.color.set(outfit.jacket);
+    this.materials.shirtMat.color.set(outfit.shirt);
+    this.materials.pantsMat.color.set(outfit.pants);
+    this.materials.shoeMat.color.set(outfit.shoe);
+    this.materials.hairMat.color.set(outfit.hair);
+    this.materials.skinMat.color.set(outfit.skin);
+  }
+
   setVisible(v) {
     this.visible = v;
     this.group.visible = v;
@@ -111,7 +117,6 @@ export class PlayerCharacter {
   update(dt, input, cameraYaw, city, sound) {
     if (!this.visible) return;
 
-    // Movement vector relative to camera yaw
     let fwd = 0;
     let strafe = 0;
     if (input.keys.KeyW || input.keys.ArrowUp) fwd += 1;
@@ -121,7 +126,7 @@ export class PlayerCharacter {
 
     const moving = fwd !== 0 || strafe !== 0;
     const running = moving && (input.keys.ShiftLeft || input.keys.ShiftRight);
-    const targetSpeed = running ? 11.5 : 6.2;
+    const targetSpeed = running ? 11.8 : 6.4;
 
     if (moving) {
       const len = Math.hypot(fwd, strafe);
@@ -130,7 +135,6 @@ export class PlayerCharacter {
 
       const sin = Math.sin(cameraYaw);
       const cos = Math.cos(cameraYaw);
-      // Camera looks along (-sin, -cos)
       const worldX = -sin * fwd + cos * strafe;
       const worldZ = -cos * fwd - sin * strafe;
 
@@ -147,32 +151,26 @@ export class PlayerCharacter {
       this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, 0, Math.min(1, dt * 10));
     }
 
-    // Jump
     if (input.keys.Space && this.onGround) {
-      this.velocity.y = 9.2;
+      this.velocity.y = 9.4;
       this.onGround = false;
       sound.playJump();
     }
 
-    // Gravity
     this.velocity.y -= 24 * dt;
 
-    // Integrate
     this.position.x += this.velocity.x * dt;
     this.position.z += this.velocity.z * dt;
     this.position.y += this.velocity.y * dt;
 
-    // Ground collision
     if (this.position.y <= 0.1) {
       this.position.y = 0.1;
       this.velocity.y = 0;
       this.onGround = true;
     }
 
-    // Building & world collision
     city.resolveCircleCollision(this.position, this.radius);
 
-    // Limb animation
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (!this.onGround) {
       this.leftLegPivot.rotation.x = THREE.MathUtils.lerp(this.leftLegPivot.rotation.x, 0.35, dt * 10);
@@ -190,7 +188,6 @@ export class PlayerCharacter {
       this.torso.position.y = 1.24 + Math.abs(Math.cos(this.walkPhase)) * 0.05;
       this.head.position.y = 1.84 + Math.abs(Math.cos(this.walkPhase)) * 0.05;
 
-      // Footstep SFX
       this.stepTimer += dt;
       const stepInterval = running ? 0.28 : 0.42;
       if (this.stepTimer >= stepInterval) {

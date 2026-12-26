@@ -5,13 +5,15 @@ export class Vehicle {
     this.scene = scene;
     this.spec = spec;
     this.color = color;
-    this.isPolice = isPolice;
+    this.isPolice = isPolice || spec.bodyStyle === 'police';
 
     this.group = new THREE.Group();
     this.position = new THREE.Vector3(0, 0, 0);
     this.yaw = 0;
     this.speed = 0;
     this.steerAngle = 0;
+    this.nitro = 100;
+    this.boosting = false;
     this.radius = Math.max(spec.width, spec.length) * 0.46;
 
     this.wheelMeshes = [];
@@ -29,8 +31,11 @@ export class Vehicle {
   }
 
   buildMesh() {
-    const { length: L, width: W, height: H, bodyStyle } = this.spec;
+    const { length: L, width: W, bodyStyle } = this.spec;
     const isSUV = bodyStyle === 'suv';
+    const isVan = bodyStyle === 'van';
+    const isPickup = bodyStyle === 'pickup';
+    const isTaxi = bodyStyle === 'taxi';
     const isSuper = bodyStyle === 'super';
     const isSports = bodyStyle === 'sports';
     const isMuscle = bodyStyle === 'muscle';
@@ -40,11 +45,7 @@ export class Vehicle {
       roughness: 0.25,
       metalness: 0.65
     });
-    const whiteMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.3,
-      metalness: 0.3
-    });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.3 });
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
       roughness: 0.1,
@@ -56,15 +57,13 @@ export class Vehicle {
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.9 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.25, metalness: 0.85 });
 
-    // Lower chassis
-    const lowerH = isSUV ? 0.82 : isSuper ? 0.48 : 0.62;
+    const lowerH = isSUV || isPickup ? 0.82 : isVan ? 0.92 : isSuper ? 0.48 : 0.62;
     const lower = new THREE.Mesh(new THREE.BoxGeometry(W, lowerH, L), this.bodyMat);
     lower.position.y = 0.36 + lowerH / 2;
     lower.castShadow = true;
     lower.receiveShadow = true;
     this.group.add(lower);
 
-    // Police white doors stripe
     if (this.isPolice) {
       const midBand = new THREE.Mesh(new THREE.BoxGeometry(W + 0.03, lowerH * 0.92, L * 0.44), whiteMat);
       midBand.position.y = lower.position.y;
@@ -72,17 +71,26 @@ export class Vehicle {
     }
 
     // Cabin / greenhouse
-    const cabinW = W * 0.86;
-    const cabinH = isSUV ? 0.72 : isSuper ? 0.44 : 0.56;
-    const cabinL = isSUV ? L * 0.66 : isSuper ? L * 0.44 : L * 0.5;
-    const cabinZ = isSUV ? -L * 0.06 : isMuscle ? -L * 0.1 : -L * 0.05;
+    const cabinW = W * (isVan ? 0.96 : 0.86);
+    const cabinH = isVan ? 0.86 : isSUV ? 0.72 : isPickup ? 0.68 : isSuper ? 0.44 : 0.56;
+    const cabinL = isVan ? L * 0.82 : isSUV ? L * 0.66 : isPickup ? L * 0.38 : isSuper ? L * 0.44 : L * 0.5;
+    const cabinZ = isPickup ? L * 0.1 : isVan ? -L * 0.04 : isSUV ? -L * 0.06 : isMuscle ? -L * 0.1 : -L * 0.05;
 
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinW, cabinH, cabinL), glassMat);
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(cabinW, cabinH, cabinL),
+      isVan ? this.bodyMat : glassMat
+    );
     cabin.position.set(0, lower.position.y + lowerH / 2 + cabinH / 2 - 0.04, cabinZ);
     cabin.castShadow = true;
     this.group.add(cabin);
 
-    // Roof cap
+    // Van windshield
+    if (isVan) {
+      const ws = new THREE.Mesh(new THREE.BoxGeometry(cabinW * 0.88, cabinH * 0.56, 0.08), glassMat);
+      ws.position.set(0, cabin.position.y + 0.08, cabinZ + cabinL / 2 + 0.02);
+      this.group.add(ws);
+    }
+
     const roof = new THREE.Mesh(
       new THREE.BoxGeometry(cabinW * 0.96, 0.1, cabinL * 0.88),
       this.isPolice ? whiteMat : this.bodyMat
@@ -91,19 +99,33 @@ export class Vehicle {
     roof.castShadow = true;
     this.group.add(roof);
 
-    // Front grille / bumper
+    // Taxi roof sign
+    if (isTaxi) {
+      const taxiSign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.24, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.9 })
+      );
+      taxiSign.position.set(0, roof.position.y + 0.17, cabinZ + 0.1);
+      this.group.add(taxiSign);
+    }
+
+    // Pickup bed rail
+    if (isPickup) {
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, 0.14, L * 0.42), trimMat);
+      bed.position.set(0, lower.position.y + lowerH / 2 + 0.02, -L * 0.26);
+      this.group.add(bed);
+    }
+
     const grille = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, lowerH * 0.35, 0.12), trimMat);
     grille.position.set(0, 0.52, L / 2 + 0.02);
     this.group.add(grille);
 
-    // Muscle hood scoop
     if (isMuscle) {
       const scoop = new THREE.Mesh(new THREE.BoxGeometry(W * 0.32, 0.16, 0.95), trimMat);
       scoop.position.set(0, lower.position.y + lowerH / 2 + 0.06, L * 0.24);
       this.group.add(scoop);
     }
 
-    // Spoiler for sports/supercar
     if (isSports || isSuper) {
       const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, 0.08, 0.42), trimMat);
       wing.position.set(0, lower.position.y + lowerH / 2 + 0.42, -L / 2 + 0.32);
@@ -115,7 +137,6 @@ export class Vehicle {
       this.group.add(strutL, strutR);
     }
 
-    // Police lightbar
     if (this.isPolice) {
       const barBase = new THREE.Mesh(new THREE.BoxGeometry(cabinW * 0.72, 0.12, 0.28), trimMat);
       barBase.position.set(0, roof.position.y + 0.11, cabinZ + 0.1);
@@ -130,7 +151,6 @@ export class Vehicle {
       this.group.add(red, blue);
     }
 
-    // Headlights
     const hlPositions = [-W * 0.34, W * 0.34];
     for (const hx of hlPositions) {
       const hlMat = new THREE.MeshStandardMaterial({
@@ -144,7 +164,6 @@ export class Vehicle {
       this.headlightMats.push(hlMat);
     }
 
-    // Tail / Brake lights
     for (const hx of hlPositions) {
       const blMat = new THREE.MeshStandardMaterial({
         color: 0x991b1b,
@@ -157,8 +176,7 @@ export class Vehicle {
       this.brakelightMats.push(blMat);
     }
 
-    // Wheels
-    const wheelR = isSUV ? 0.44 : 0.36;
+    const wheelR = isSUV || isPickup || isVan ? 0.44 : 0.36;
     const wheelW = 0.28;
     const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 14);
     wheelGeo.rotateZ(Math.PI / 2);
@@ -188,7 +206,7 @@ export class Vehicle {
 
   attachHeadlightBeam() {
     if (this.headlightSpot) return;
-    const spot = new THREE.SpotLight(0xfff5cc, 0, 42, Math.PI / 5, 0.55, 1.2);
+    const spot = new THREE.SpotLight(0xfff5cc, 0, 44, Math.PI / 5, 0.55, 1.2);
     spot.position.set(0, 0.9, this.spec.length / 2);
     spot.target.position.set(0, 0.1, this.spec.length / 2 + 18);
     this.group.add(spot);
@@ -211,27 +229,19 @@ export class Vehicle {
   }
 
   updateVisuals(dt, braking, nightFactor, sirenActive = false) {
-    // Rotate wheels
     const wheelSpin = (this.speed / 0.38) * dt;
-    for (const w of this.wheelMeshes) {
-      w.rotation.x += wheelSpin;
-    }
-    for (const p of this.frontWheelPivots) {
-      p.rotation.y = this.steerAngle * 0.65;
-    }
+    for (const w of this.wheelMeshes) w.rotation.x += wheelSpin;
+    for (const p of this.frontWheelPivots) p.rotation.y = this.steerAngle * 0.65;
 
-    // Headlights at night
     const hlInt = 0.4 + nightFactor * 2.4;
     for (const m of this.headlightMats) m.emissiveIntensity = hlInt;
     if (this.headlightSpot) {
       this.headlightSpot.intensity = nightFactor > 0.25 ? nightFactor * 55 : 0;
     }
 
-    // Brake lights
     const blInt = braking ? 2.4 : 0.25 + nightFactor * 0.55;
     for (const m of this.brakelightMats) m.emissiveIntensity = blInt;
 
-    // Police flashing lightbar
     if (this.isPolice && this.sirenRedMat && this.sirenBlueMat) {
       if (sirenActive) {
         this.sirenPhase += dt * 12;
@@ -252,19 +262,27 @@ export class Vehicle {
     const accelInput = (input.keys.KeyW || input.keys.ArrowUp ? 1 : 0) - (input.keys.KeyS || input.keys.ArrowDown ? 1 : 0);
     const steerInput = (input.keys.KeyA || input.keys.ArrowLeft ? 1 : 0) - (input.keys.KeyD || input.keys.ArrowRight ? 1 : 0);
     const handbrake = Boolean(input.keys.Space);
+    const wantBoost = Boolean(input.keys.ShiftLeft || input.keys.ShiftRight) && accelInput > 0;
 
-    const { maxSpeed, accel, brake, handling } = this.spec;
+    let { maxSpeed, accel, brake, handling } = this.spec;
+
+    // Nitro boost
+    if (wantBoost && this.nitro > 1) {
+      this.boosting = true;
+      this.nitro = Math.max(0, this.nitro - 28 * dt);
+      maxSpeed *= 1.32;
+      accel *= 1.65;
+    } else {
+      this.boosting = false;
+      this.nitro = Math.min(100, this.nitro + 6 * dt);
+    }
 
     if (accelInput > 0) {
       this.speed += accel * dt;
     } else if (accelInput < 0) {
-      if (this.speed > 1.5) {
-        this.speed -= brake * dt;
-      } else {
-        this.speed -= accel * 0.65 * dt;
-      }
+      if (this.speed > 1.5) this.speed -= brake * dt;
+      else this.speed -= accel * 0.65 * dt;
     } else {
-      // Natural rolling drag
       const drag = 7.5 * dt;
       if (Math.abs(this.speed) <= drag) this.speed = 0;
       else this.speed -= Math.sign(this.speed) * drag;
@@ -278,22 +296,19 @@ export class Vehicle {
 
     this.speed = Math.max(-maxSpeed * 0.42, Math.min(maxSpeed, this.speed));
 
-    // Smooth steering
     const targetSteer = steerInput * (handbrake ? 0.85 : 0.65);
     this.steerAngle = THREE.MathUtils.lerp(this.steerAngle, targetSteer, Math.min(1, dt * 10));
 
     if (Math.abs(this.speed) > 0.25) {
       const dir = this.speed >= 0 ? 1 : -1;
       const speedFactor = Math.min(1, Math.abs(this.speed) / 10);
-      const driftBoost = handbrake ? 1.4 : 1.0;
+      const driftBoost = handbrake ? 1.45 : 1.0;
       this.yaw += this.steerAngle * handling * speedFactor * driftBoost * dir * dt;
     }
 
-    // Move along forward vector (+sin, +cos)
     this.position.x += Math.sin(this.yaw) * this.speed * dt;
     this.position.z += Math.cos(this.yaw) * this.speed * dt;
 
-    // Building collision
     const hit = city.resolveCircleCollision(this.position, this.radius);
     if (hit && Math.abs(this.speed) > 4) {
       sound.playCollision(Math.abs(this.speed) / maxSpeed);
@@ -303,11 +318,13 @@ export class Vehicle {
     }
 
     const braking = accelInput < 0 || handbrake;
-    this.updateVisuals(dt, braking, nightFactor, false);
+    const drifting = handbrake && Math.abs(this.speed) > 8 && Math.abs(steerInput) > 0;
+    this.updateVisuals(dt, braking, nightFactor, this.isPolice && this.boosting);
 
-    sound.updateEngine(true, Math.abs(this.speed) / maxSpeed, accelInput > 0);
+    sound.updateEngine(true, Math.abs(this.speed) / this.spec.maxSpeed, accelInput > 0 || this.boosting);
+    sound.updateTireScreech?.(drifting);
 
-    return { hit, braking };
+    return { hit, braking, drifting };
   }
 
   dispose() {

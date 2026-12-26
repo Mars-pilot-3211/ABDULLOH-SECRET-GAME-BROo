@@ -18,6 +18,8 @@ export class SoundManager {
     this.sirenOsc = null;
     this.sirenGain = null;
     this.sirenPhase = 0;
+    this.screechGain = null;
+    this.rainGain = null;
 
     // Music loop timer
     this.musicTimer = null;
@@ -74,6 +76,39 @@ export class SoundManager {
       this.sirenOsc.frequency.value = 650;
       this.sirenOsc.connect(this.sirenGain);
       this.sirenOsc.start();
+
+      // Shared white noise buffer for tire screech & rain ambience
+      const bufSize = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const screechSrc = this.ctx.createBufferSource();
+      screechSrc.buffer = noiseBuf;
+      screechSrc.loop = true;
+      const screechFilter = this.ctx.createBiquadFilter();
+      screechFilter.type = 'bandpass';
+      screechFilter.frequency.value = 1450;
+      screechFilter.Q.value = 3.2;
+      this.screechGain = this.ctx.createGain();
+      this.screechGain.gain.value = 0;
+      screechSrc.connect(screechFilter);
+      screechFilter.connect(this.screechGain);
+      this.screechGain.connect(this.sfxGain);
+      screechSrc.start();
+
+      const rainSrc = this.ctx.createBufferSource();
+      rainSrc.buffer = noiseBuf;
+      rainSrc.loop = true;
+      const rainFilter = this.ctx.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.value = 950;
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = 0;
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(this.rainGain);
+      this.rainGain.connect(this.sfxGain);
+      rainSrc.start();
 
       this.initialized = true;
       this.startMusic();
@@ -142,6 +177,34 @@ export class SoundManager {
     const freq = 660 + Math.sin(this.sirenPhase) * 240;
     this.sirenOsc.frequency.setTargetAtTime(freq, now, 0.04);
     this.sirenGain.gain.setTargetAtTime(proximity * 0.12, now, 0.1);
+  }
+
+  updateTireScreech(active) {
+    if (!this.initialized || !this.screechGain) return;
+    this.screechGain.gain.setTargetAtTime(active ? 0.14 : 0, this.ctx.currentTime, 0.06);
+  }
+
+  updateRain(intensity) {
+    if (!this.initialized || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(Math.max(0, intensity) * 0.09, this.ctx.currentTime, 0.2);
+  }
+
+  playLevelUp() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.085;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.58);
+    });
   }
 
   playClick() {
